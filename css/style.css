@@ -75,11 +75,15 @@ header { margin-bottom: 15px; text-align: center; width: 100%; }
 h1 { margin: 0 0 10px 0; font-size: 1.8rem; color: #1a1a1a; }
 
 .top-controls {
-    display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-bottom: 15px;
+}
+.top-controls #btn-auto { grid-column: span 2; }
+@media (min-width: 950px) {
+    .top-controls { gap: 10px; }
 }
 
 .btn-top {
-    padding: 8px 12px;
+    height: 38px; padding: 0 8px; white-space: nowrap;
     background: #4a5568; color: white; border: none;
     border-radius: 8px; cursor: pointer;
     font-size: 13px; font-weight: 600;
