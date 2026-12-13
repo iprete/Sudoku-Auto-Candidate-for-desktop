@@ -45,4 +45,6 @@ document.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'v') document.querySelector('[data-mode="color"]').click();
 });
 
+buildBoard();
+buildClues();
 initGame();
