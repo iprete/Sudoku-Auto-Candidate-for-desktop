@@ -182,10 +182,6 @@
             font-size: var(--font-size-note); color: #555;
         }
         .corner-num { display: flex; justify-content: center; align-items: center; }
-        .candidates.center {
-            display: flex; justify-content: center; align-items: center;
-            flex-wrap: wrap; font-size: var(--font-size-note); line-height: 1; color: #555; padding: 1px;
-        }
 
         /* --- 6. 입력 컨트롤 --- */
         .input-controls { width: 100%; }
@@ -291,7 +287,6 @@
             <div class="mode-toggles">
                 <button class="mode-btn active" data-mode="normal">Normal</button>
                 <button class="mode-btn" data-mode="corner">Corner</button>
-                <button class="mode-btn" data-mode="center">Center</button>
                 <button class="mode-btn" data-mode="color">Color</button>
             </div>
 
@@ -343,7 +338,7 @@
 
         function initGame() {
             const initialGrid = Array(81).fill(null).map(() => ({ 
-                value: null, corner: [], center: [], colorIndex: 0, 
+                value: null, corner: [], colorIndex: 0, 
                 manuallyRemoved: [] 
             }));
             const initialClues = { top: Array(9).fill(""), bottom: Array(9).fill(""), left: Array(9).fill(""), right: Array(9).fill("") };
@@ -375,7 +370,7 @@
             return null;
         }
 
-        // --- Auto Candidate Logic (Center Only & User Manual Respect) ---
+        // --- Auto Candidate Logic (Corner Only & User Manual Respect) ---
         function getValidCandidates(index) {
             const candidates = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
             const row = Math.floor(index / 9); const col = index % 9; const boxRow = Math.floor(row / 3) * 3; const boxCol = Math.floor(col / 3) * 3;
@@ -401,10 +396,9 @@
                 if (cell.manuallyRemoved && cell.manuallyRemoved.includes(restoredVal)) return;
 
                 if (isValidPlacement(peerIdx, restoredVal)) {
-                    // Only Center
-                    if (!cell.center.includes(restoredVal)) { 
-                        cell.center.push(restoredVal); 
-                        cell.center.sort((a,b)=>a-b); 
+                    if (!cell.corner.includes(restoredVal)) { 
+                        cell.corner.push(restoredVal); 
+                        cell.corner.sort((a,b)=>a-b); 
                     }
                 }
             });
@@ -418,7 +412,7 @@
             if (cell.manuallyRemoved) {
                 possible = possible.filter(n => !cell.manuallyRemoved.includes(n));
             }
-            cell.center = possible;
+            cell.corner = possible;
         }
 
         function isValidPlacement(index, num) {
@@ -439,20 +433,16 @@
         function removeCandidate(index, val) {
             const cell = gridState[index];
             if (cell.value) return; 
-            // Only affect center notes for auto-clean usually, but consistent to do both?
-            // User requested "Center에 있는 정보를 손상시키지 말아줘" regarding bad restores.
-            // Removal should be fine on both as it follows logic.
             if (cell.corner.includes(val)) cell.corner = cell.corner.filter(n => n !== val);
-            if (cell.center.includes(val)) cell.center = cell.center.filter(n => n !== val);
         }
 
         function toggleAutoCandidate() {
             if (!isAutoCandidateOn) {
                 saveState();
-                const hasCenterNotes = gridState.some(c => c.center.length > 0);
-                if (!hasCenterNotes) {
+                const hasCornerNotes = gridState.some(c => c.corner.length > 0);
+                if (!hasCornerNotes) {
                     for (let i = 0; i < 81; i++) {
-                        if (!gridState[i].value) gridState[i].center = getValidCandidates(i);
+                        if (!gridState[i].value) gridState[i].corner = getValidCandidates(i);
                     }
                 }
             }
@@ -509,10 +499,6 @@
                         }
                         cellDiv.appendChild(cornerDiv);
                     }
-                    if (cell.center.length > 0) {
-                        const centerDiv = document.createElement('div'); centerDiv.className = 'candidates center';
-                        centerDiv.textContent = cell.center.sort().join(''); cellDiv.appendChild(centerDiv);
-                    }
                 }
 
                 cellDiv.onmousedown = (e) => {
@@ -561,7 +547,7 @@
                     }
                 } else {
                     cell.value = newVal;
-                    cell.corner = []; cell.center = [];
+                    cell.corner = [];
                     if (isAutoCandidateOn) {
                         if (oldVal) restoreCandidatesAround(selectedCellIndex, oldVal);
                         if (newVal) removeCandidateFromPeers(selectedCellIndex, newVal);
@@ -578,18 +564,6 @@
                     } else {
                         cell.corner.push(inputVal);
                         cell.corner.sort((a,b)=>a-b);
-                        if(cell.manuallyRemoved) cell.manuallyRemoved = cell.manuallyRemoved.filter(n => n !== inputVal);
-                    }
-                }
-            } else if (effectiveMode === 'center') {
-                if (inputVal !== 0 && (cell.value === null || cell.value === 0)) {
-                    if (cell.center.includes(inputVal)) {
-                        cell.center = cell.center.filter(n => n !== inputVal);
-                        if(!cell.manuallyRemoved) cell.manuallyRemoved = [];
-                        if(!cell.manuallyRemoved.includes(inputVal)) cell.manuallyRemoved.push(inputVal);
-                    } else {
-                        cell.center.push(inputVal);
-                        cell.center.sort((a,b)=>a-b);
                         if(cell.manuallyRemoved) cell.manuallyRemoved = cell.manuallyRemoved.filter(n => n !== inputVal);
                     }
                 }
@@ -617,7 +591,7 @@
                         refillCurrentCell(selectedCellIndex);
                     }
                 } else if (inputMode === 'normal') { 
-                    cell.corner = []; cell.center = []; 
+                    cell.corner = []; 
                 }
             }
             renderBoard();
@@ -681,8 +655,8 @@
         function openTreeModal() { saveCurrentBranchData(); const roots = buildTreeData(); treeRoot.innerHTML = ''; const ul = document.createElement('ul'); roots.forEach(root => ul.appendChild(renderTreeNode(root))); treeRoot.appendChild(ul); treeModal.classList.add('open'); }
         function closeTreeModal() { treeModal.classList.remove('open'); }
 
-        function clearAnnotations() { if (!confirm("모든 메모를 삭제하시겠습니까?")) return; saveState(); gridState.forEach(cell => { cell.corner = []; cell.center = []; cell.manuallyRemoved = []; }); renderBoard(); }
-        function resetBoardOnly() { if (confirm("보드 안쪽 내용을 지우시겠습니까?")) { saveState(); gridState = Array(81).fill(null).map(() => ({ value: null, corner: [], center: [], colorIndex: 0, manuallyRemoved: [] })); selectedCellIndex = null; renderBoard(); } }
+        function clearAnnotations() { if (!confirm("모든 메모를 삭제하시겠습니까?")) return; saveState(); gridState.forEach(cell => { cell.corner = []; cell.manuallyRemoved = []; }); renderBoard(); }
+        function resetBoardOnly() { if (confirm("보드 안쪽 내용을 지우시겠습니까?")) { saveState(); gridState = Array(81).fill(null).map(() => ({ value: null, corner: [], colorIndex: 0, manuallyRemoved: [] })); selectedCellIndex = null; renderBoard(); } }
         function newGame() { if (confirm("새 게임을 시작하시겠습니까?")) { saveState(); initGame(); } }
 
         function updateNumpad() {
@@ -722,7 +696,7 @@
             if (num !== null) {
                 e.preventDefault(); 
                 if (e.shiftKey) handleInput(num, 'corner');
-                else if (e.ctrlKey || e.metaKey) handleInput(num, 'center');
+                else if (e.ctrlKey || e.metaKey) handleInput(num, 'corner');
                 else handleInput(num);
                 return;
             }
@@ -741,7 +715,6 @@
 
             if (e.key.toLowerCase() === 'z' && !e.ctrlKey) document.querySelector('[data-mode="normal"]').click();
             if (e.key.toLowerCase() === 'x') document.querySelector('[data-mode="corner"]').click();
-            if (e.key.toLowerCase() === 'c') document.querySelector('[data-mode="center"]').click();
             if (e.key.toLowerCase() === 'v') document.querySelector('[data-mode="color"]').click();
         });
 
